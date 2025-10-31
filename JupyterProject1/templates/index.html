@@ -1,0 +1,230 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Fillora — Your AI Form Companion</title>
+    <style>
+      body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        background: linear-gradient(135deg, #f0f4ff, #e6f0fa);
+        height: 100vh;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .container {
+        display: flex;
+        background: white;
+        border-radius: 18px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        overflow: hidden;
+        max-width: 850px;
+        width: 90%;
+      }
+
+      .chat-panel {
+        width: 45%;
+        background: linear-gradient(135deg, #2a5298, #1e3c72);
+        color: white;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .chat-messages {
+        flex-grow: 1;
+        overflow-y: auto;
+      }
+
+      .chat-bubble {
+        background: rgba(255,255,255,0.1);
+        padding: 12px 16px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        animation: fadeIn 0.7s ease;
+      }
+
+      .chat-bubble strong { color: #ffd966; }
+
+      .chat-footer {
+        font-size: 12px;
+        text-align: center;
+        color: rgba(255,255,255,0.8);
+        margin-top: 20px;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .upload-card {
+        flex-grow: 1;
+        text-align: center;
+        padding: 40px;
+      }
+
+      h2 {
+        color: #1e2a5e;
+        margin-bottom: 10px;
+      }
+
+      p {
+        font-size: 14px;
+        color: #555;
+        margin-bottom: 20px;
+      }
+
+      input[type=file] { display: none; }
+
+      label {
+        display: inline-block;
+        background: #4b6cb7;
+        background: linear-gradient(90deg, #4b6cb7, #182848);
+        color: white;
+        padding: 10px 18px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.3s ease;
+      }
+
+      label:hover {
+        background: linear-gradient(90deg, #5c7ad0, #203060);
+      }
+
+      #file-name {
+        margin-top: 12px;
+        font-size: 14px;
+        color: #333;
+        word-break: break-word;
+      }
+
+      button {
+        margin-top: 20px;
+        padding: 10px 20px;
+        background: #2a5298;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background 0.3s ease, transform 0.2s ease;
+      }
+
+      button:hover {
+        background: #1e3c72;
+        transform: translateY(-2px);
+      }
+
+      .loader {
+        display: none;
+        margin-top: 15px;
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #2a5298;
+        border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        animation: spin 1s linear infinite;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      .accessibility-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: #ffd966;
+        color: #333;
+        padding: 6px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        border: none;
+        transition: background 0.3s;
+      }
+      .accessibility-btn:hover {
+        background: #ffec99;
+      }
+    </style>
+  </head>
+  <body>
+    <button class="accessibility-btn" onclick="toggleAccessibility()">🦻 Accessibility Mode</button>
+
+    <div class="container">
+      <div class="chat-panel">
+        <div class="chat-messages" id="chat">
+          <div class="chat-bubble"><strong>Fillora:</strong> Hi there! 👋 I’m your AI assistant. I’ll help you fill forms using your resume.</div>
+          <div class="chat-bubble"><strong>Fillora:</strong> Just upload your CV below, and I’ll extract your name, education, projects, and more!</div>
+          <div class="chat-bubble"><strong>Fillora:</strong> Don’t worry — I’ll show you everything before submitting. 💙</div>
+        </div>
+        <div class="chat-footer">Fillora v1.0 • Built with ❤️ at IIT Roorkee</div>
+      </div>
+
+      <div class="upload-card">
+        <h2>Upload Your Resume</h2>
+        <p>Fillora will gently assist you through every step.</p>
+        <form id="resumeForm" action="/upload" method="post" enctype="multipart/form-data">
+          <label for="resume">Select Resume</label>
+          <input type="file" id="resume" name="resume" accept=".pdf,.docx,.doc,.jpg,.jpeg,.png" required>
+          <div id="file-name"></div>
+          <button type="submit">Upload & Extract</button>
+          <div class="loader" id="loader"></div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      const chat = document.getElementById('chat');
+      const fileInput = document.getElementById('resume');
+      const fileNameDisplay = document.getElementById('file-name');
+      const form = document.getElementById('resumeForm');
+      const loader = document.getElementById('loader');
+      const button = form.querySelector('button');
+
+      function addMessage(msg) {
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-bubble';
+        bubble.innerHTML = '<strong>Fillora:</strong> ' + msg;
+        chat.appendChild(bubble);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) {
+          const name = fileInput.files[0].name;
+          fileNameDisplay.textContent = 'Selected: ' + name;
+          addMessage(`Nice! I see you selected <em>${name}</em>. I'll start analyzing once you click “Upload & Extract”.`);
+        }
+      });
+
+      form.addEventListener('submit', (e) => {
+        addMessage("Alright! I’m reading your resume now. This might take a few seconds ⏳");
+        loader.style.display = 'block';
+        button.disabled = true;
+        button.textContent = 'Processing...';
+      });
+
+      function toggleAccessibility() {
+        document.body.classList.toggle('high-contrast');
+        if (!document.getElementById('contrast-style')) {
+          const style = document.createElement('style');
+          style.id = 'contrast-style';
+          style.textContent = `
+            .high-contrast { background: black !important; color: yellow !important; }
+            .card, .upload-card, .container { background: #000 !important; color: #ff0 !important; }
+            button, label { background: yellow !important; color: black !important; }
+          `;
+          document.head.appendChild(style);
+        }
+      }
+    </script>
+  </body>
+</html>

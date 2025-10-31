@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fillora – Empathetic Resume Autofill</title>
+    <style>
+        body {
+            font-family: "Segoe UI", system-ui, Arial, sans-serif;
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            height: 100vh;
+        }
+
+        .main-wrapper {
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            margin: 2rem;
+            gap: 1.5rem;
+        }
+
+        .chat-panel {
+            width: 30%;
+            background: linear-gradient(135deg, #2a5298, #1e3c72);
+            color: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 4px 25px rgba(0,0,0,0.15);
+        }
+
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 1rem;
+        }
+
+        .chat-bubble {
+            background: rgba(255,255,255,0.15);
+            padding: 10px 14px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            animation: fadeIn 0.7s ease;
+        }
+
+        .chat-bubble strong { color: #ffd966; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-footer {
+            font-size: 12px;
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+        }
+
+        .container {
+            flex-grow: 1;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+
+        h1 { text-align: center; color: #1b1b1b; margin-bottom: 1.2rem; }
+        h2 { border-left: 4px solid #6a5acd; padding-left: 8px; color: #333; }
+        .warning { background: #fff3cd; padding: 10px; border-radius: 8px; margin-bottom: 1rem; }
+
+        label { font-weight: 600; display: block; margin-top: 0.5rem; }
+        input[type=text], textarea {
+            width: 100%; padding: 10px; margin-top: 5px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px;
+        }
+
+        textarea { resize: vertical; height: 80px; }
+
+        button {
+            background: linear-gradient(90deg, #6a5acd, #836fff);
+            color: white; border: none; padding: 12px 24px;
+            border-radius: 8px; cursor: pointer; font-weight: 600;
+        }
+
+        button:hover { background: linear-gradient(90deg, #5941c1, #7158e2); }
+
+        details { background: rgba(255,255,255,0.5); padding: 1rem; border-radius: 8px; }
+        summary { cursor: pointer; font-weight: bold; }
+        pre { white-space: pre-wrap; background: white; padding: 1rem; border-radius: 8px; }
+
+        .suggestions-box {
+            background: rgba(240, 248, 255, 0.8);
+            border-left: 5px solid #6a5acd;
+            padding: 1rem 1.2rem;
+            border-radius: 12px;
+            margin-top: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .suggestions-box h2 {
+            color: #4b3cc4;
+            margin-top: 0;
+        }
+
+        .suggestions-box ul {
+            margin: 0.5rem 0 0 1rem;
+        }
+
+        .suggestions-box li {
+            margin-bottom: 0.5rem;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+<div class="main-wrapper">
+  <div class="chat-panel">
+    <div class="chat-messages" id="chat">
+      <div class="chat-bubble"><strong>Fillora:</strong> Hi again 👋 I’ve processed your resume and filled the form for you!</div>
+      <div class="chat-bubble"><strong>Fillora:</strong> Please review each section — your name, education, and projects are editable ✏️</div>
+      <div class="chat-bubble"><strong>Fillora:</strong> If I missed something, feel free to add it before submitting 💪</div>
+    </div>
+    <div class="chat-footer">Fillora v1.1 • Empowering accessibility with empathy</div>
+  </div>
+
+  <div class="container">
+    <h1>📄 AI Resume Autofill</h1>
+    {% if warning %}<div class="warning">{{ warning }}</div>{% endif %}
+
+    <form method="POST" action="{{ url_for('submit_form') }}">
+      <div class="section">
+        <label>Name</label>
+        <input type="text" name="name" value="{{ extracted_data.get('name','') }}">
+        <label>Email</label>
+        <input type="text" name="email" value="{{ extracted_data.get('email','') }}">
+        <label>Phone</label>
+        <input type="text" name="phone" value="{{ extracted_data.get('phone','') }}">
+        <label>Address</label>
+        <input type="text" name="address" value="{{ extracted_data.get('address','') }}">
+      </div>
+
+      <div class="section">
+        <h2>🎓 Education</h2>
+        {% for edu in extracted_data.get('education', []) %}
+          <div style="margin-bottom:1rem;">
+            <label>Degree</label>
+            <input type="text" name="education_degree_{{ loop.index }}" value="{{ edu.get('degree','') }}">
+            <label>Institution</label>
+            <input type="text" name="education_institution_{{ loop.index }}" value="{{ edu.get('institution','') }}">
+            <label>Year</label>
+            <input type="text" name="education_year_{{ loop.index }}" value="{{ edu.get('year','') }}">
+            <label>CGPA / Percentage</label>
+            <input type="text" name="education_score_{{ loop.index }}" value="{{ edu.get('cgpa', edu.get('percentage','')) }}">
+          </div>
+        {% else %}<p><em>No education details found.</em></p>{% endfor %}
+      </div>
+
+      <div class="section">
+        <h2>💼 Projects</h2>
+        {% for proj in extracted_data.get('projects', []) %}
+          <div style="margin-bottom:1rem;">
+            <label>Title</label>
+            <input type="text" name="project_title_{{ loop.index }}" value="{{ proj.get('title','') }}">
+            <label>Tech Stack</label>
+            <input type="text" name="project_tech_{{ loop.index }}" value="{{ proj.get('tech_stack','') }}">
+            <label>Summary</label>
+            <textarea name="project_summary_{{ loop.index }}">{{ proj.get('summary','') }}</textarea>
+          </div>
+        {% else %}<p><em>No project details found.</em></p>{% endfor %}
+      </div>
+
+      <div class="section">
+        <h2>🧠 Skills</h2>
+        <textarea name="skills">{{ ', '.join(extracted_data.get('skills', [])) }}</textarea>
+      </div>
+
+      <div class="section">
+        <h2>🏆 Achievements</h2>
+        <textarea name="achievements">{{ ', '.join(extracted_data.get('achievements', [])) }}</textarea>
+      </div>
+
+      <button type="submit">🚀 Submit Form</button>
+    </form>
+
+    {% if suggestions %}
+    <div class="suggestions-box">
+        <h2>💬 Fillora’s Career Suggestions</h2>
+        <p>{{ suggestions | safe }}</p>
+    </div>
+    {% endif %}
+
+    <hr>
+    <details>
+      <summary>🔍 View Extracted Raw Text</summary>
+      <pre>{{ raw_text }}</pre>
+    </details>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById('chat');
+function addMessage(msg){
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble';
+  bubble.innerHTML = '<strong>Fillora:</strong> ' + msg;
+  chat.appendChild(bubble);
+  chat.scrollTop = chat.scrollHeight;
+}
+const hasSuggestions = {{ (suggestions is defined and (suggestions | length > 0)) | tojson }};
+
+
+window.addEventListener('load', () => {
+  setTimeout(() => addMessage('Take your time reviewing these details — I’ll wait right here 💬'), 2000);
+  setTimeout(() => addMessage('Everything look good? Click submit when you’re ready 🚀'), 6000);
+
+  if (hasSuggestions) {
+    setTimeout(() => addMessage("Psst... I’ve added some career suggestions for you at the bottom 🌱"), 9000);
+  }
+});
+</script>
+
+
+
+</body>
+</html>
